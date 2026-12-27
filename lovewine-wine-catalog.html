@@ -145,6 +145,7 @@ section{padding:64px 0}
 .empty{text-align:center;padding:56px 20px;color:var(--muted);background:var(--paper);border:1px dashed var(--gold);border-radius:18px}
 .empty b{display:block;font-family:"Playfair Display",serif;font-size:24px;color:var(--burgundy);margin-bottom:8px}
 
+
 /* price table */
 .price-sec{background:linear-gradient(180deg,#4a0712,#5c0a16 30%,#4a0712);color:#f7ead2}
 .price-sec .sec-head h2{color:#fdf3df}
@@ -161,6 +162,14 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}
 thead th{background:var(--burgundy3);color:var(--gold2);text-align:left;padding:15px 16px;font-size:12px;letter-spacing:.12em}
 tbody td{padding:14px 16px;border-top:1px solid #f0e4cf;vertical-align:top}
 tbody tr:hover{background:#fbf3e2}
+tbody tr[data-code]{cursor:pointer}
+tbody tr[data-code]:focus-visible{outline:3px solid var(--gold);outline-offset:-3px;background:#fbf3e2}
+.view-detail{display:inline-flex;align-items:center;gap:4px;margin-top:8px;color:var(--burgundy);
+  font-size:12.5px;font-weight:800;letter-spacing:.02em}
+.view-detail::after{content:"›";font-size:16px;line-height:1}
+.modal-code{display:inline-block;background:#f6ecdb;color:var(--burgundy);font-weight:800;font-size:12px;
+  letter-spacing:.1em;padding:5px 11px;border-radius:999px;margin-bottom:10px}
+.img-caption{margin:10px 14px 0;text-align:center;font-size:12px;color:var(--muted);line-height:1.5}
 td.code{font-weight:800;color:var(--burgundy);white-space:nowrap}
 td.pname b{font-family:"Playfair Display",serif;font-size:16.5px;color:var(--burgundy);letter-spacing:.02em}
 td.pname span{display:block;color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.5}
@@ -353,7 +362,7 @@ window.addEventListener("error",function(e){
       <p class="kicker">BẢNG GIÁ NIÊM YẾT</p>
       <h2>Toàn bộ 50 sản phẩm</h2>
       <div class="rule"></div>
-      <p>Giá niêm yết theo bảng giá LOVE WINE. Liên hệ hotline <a href="tel:0983680389"><b>0983.680.389</b></a> (có <a href="https://zalo.me/0983680389" target="_blank" rel="noopener"><b>Zalo</b></a>) để được tư vấn chọn vang, quà tặng và chính sách cho đại lý, nhà hàng.</p>
+      <p>Bấm vào từng mã rượu để xem chi tiết và hình ảnh chai. Giá niêm yết theo bảng giá LOVE WINE. Liên hệ hotline <a href="tel:0983680389"><b>0983.680.389</b></a> (có <a href="https://zalo.me/0983680389" target="_blank" rel="noopener"><b>Zalo</b></a>) để được tư vấn chọn vang, quà tặng và chính sách cho đại lý, nhà hàng.</p>
     </div>
     <div class="price-tools">
       <label class="search-box">
@@ -671,11 +680,12 @@ function renderGrid(){
   });
 }
 
-function openModal(id){
+function openModal(id, priceRow){
   var w = WINES.filter(function(x){return x.id===id;})[0]; if(!w) return;
   document.getElementById("modalContent").innerHTML =
     '<div class="modal-img"><img src="'+BOTTLE_IMGS[w.id]+'" alt="Chai '+esc(w.name)+'" decoding="async"></div>'
-    + '<div class="modal-body"><p class="origin">'+esc(w.type.toUpperCase())+' — '+esc(w.country.toUpperCase())+'</p>'
+    + '<div class="modal-body">'+(priceRow?'<span class="modal-code">MÃ '+esc(priceRow[0])+'</span>':'')
+    + '<p class="origin">'+esc(w.type.toUpperCase())+' — '+esc(w.country.toUpperCase())+'</p>'
     + '<h3 id="modalTitle">'+esc(w.name)+'</h3>'
     + '<p>'+esc(w.intro)+'</p>'
     + '<div class="spec">'
@@ -691,12 +701,13 @@ function openModal(id){
     + '<h5>ĐẶC ĐIỂM THỬ NẾM</h5><p>'+esc(w.notes)+'</p>'
     + '<h5>GỢI Ý KẾT HỢP MÓN ĂN</h5><p>'+esc(w.food)+'</p>'
     + '<h5>PHÙ HỢP VỚI</h5><p>'+esc(w.occasion)+'</p>'
-    + '<div class="modal-price"><div class="price"><small>GIÁ NIÊM YẾT</small><b>'+fmt(w.price)+'</b></div>'
+    + '<div class="modal-price"><div class="price"><small>GIÁ NIÊM YẾT</small><b>'+fmt(priceRow?priceRow[7]:w.price)+'</b></div>'
     + '<a class="btn-call" href="tel:0983680389">☎ Hotline 0983.680.389</a>'
     + '<a class="btn-detail" style="text-decoration:none;display:inline-flex;align-items:center" href="https://zalo.me/0983680389" target="_blank" rel="noopener">Chat Zalo</a>'
     + '</div></div>';
   document.getElementById("modal").classList.add("open");
   document.body.style.overflow="hidden";
+  document.getElementById("modalClose").focus();
 }
 function closeModal(){
   document.getElementById("modal").classList.remove("open");
@@ -718,6 +729,40 @@ renderChips("countryChips",COUNTRIES,"country");
 renderChips("typeChips",TYPES,"type");
 renderGrid();
 
+/* Chi tiết từng mã trong bảng giá: chai nổi bật dùng đầy đủ thông tin catalog;
+   mã cùng dòng dùng ảnh minh họa cùng thương hiệu; mã còn lại hiện khung tên sản phẩm. */
+var PRICE_DETAIL = {"C6": {"wine": "rio-chileno"}, "C7": {"wine": "magia"}, "C11": {"wine": "puerto-viejo-chardonnay"}, "C22": {"wine": "hacienda-hermosa"}, "C23": {"wine": "toro-de-piedra-15"}, "C29": {"wine": "cornogrande"}, "C30": {"wine": "golden-lion"}, "C31": {"wine": "dragon-negroamaro"}, "C33": {"wine": "infinity"}, "C34": {"wine": "timeto-16"}, "C35": {"wine": "timeto-17"}, "C38": {"wine": "baron-de-lestac"}, "C40": {"wine": "chateau-virac"}, "C41": {"wine": "chateau-monturon"}, "C44": {"wine": "sibaris-cabernet"}, "C45": {"wine": "sibaris-sauvignon-blanc"}, "C48": {"wine": "1982-bordeaux-aop"}, "C49": {"wine": "domenico"}, "C8": {"img": "puerto-viejo-chardonnay", "brand": "Puerto Viejo"}, "C9": {"img": "puerto-viejo-chardonnay", "brand": "Puerto Viejo"}, "C10": {"img": "puerto-viejo-chardonnay", "brand": "Puerto Viejo"}, "C12": {"img": "toro-de-piedra-15", "brand": "Toro De Piedra"}, "C13": {"img": "toro-de-piedra-15", "brand": "Toro De Piedra"}, "C14": {"img": "toro-de-piedra-15", "brand": "Toro De Piedra"}, "C15": {"img": "toro-de-piedra-15", "brand": "Toro De Piedra"}, "C16": {"img": "toro-de-piedra-15", "brand": "Toro De Piedra"}, "C19": {"img": "toro-de-piedra-15", "brand": "Toro De Piedra"}, "C20": {"img": "toro-de-piedra-15", "brand": "Toro De Piedra"}, "C17": {"img": "gran-mirador-dark", "brand": "Gran Mirador"}, "C18": {"img": "gran-mirador-dark", "brand": "Gran Mirador"}, "C37": {"img": "baron-de-lestac", "brand": "Baron de Lestac"}, "C46": {"img": "1982-bordeaux-aop", "brand": "1982"}, "C47": {"img": "1982-blanc-sec", "brand": "1982"}, "C50": {"img": "1982-bordeaux-aop", "brand": "1982"}};
+function openPriceModal(code){
+  var r = PRICE_LIST.filter(function(x){return x[0]===code;})[0]; if(!r) return;
+  var d = PRICE_DETAIL[code] || {};
+  if(d.wine){ openModal(d.wine, r); return; }
+  var pack = r[6]==="—" ? "Liên hệ" : r[6];
+  var media = d.img
+    ? '<div class="modal-img"><div><img src="'+BOTTLE_IMGS[d.img]+'" alt="Chai '+esc(r[1])+'" decoding="async">'
+      + '<p class="img-caption">Ảnh minh họa cùng dòng '+esc(d.brand)+'</p></div></div>'
+    : '<div class="modal-img"><div class="img-fallback"><div>'+esc(r[1])+'<small>LOVE WINE</small></div></div></div>';
+  document.getElementById("modalContent").innerHTML = media
+    + '<div class="modal-body"><span class="modal-code">MÃ '+esc(r[0])+'</span>'
+    + '<p class="origin">'+esc(r[2].toUpperCase())+'</p>'
+    + '<h3 id="modalTitle">'+esc(r[1])+'</h3>'
+    + '<div class="spec">'
+    + '<div><span>MÃ SẢN PHẨM</span>'+esc(r[0])+'</div>'
+    + '<div><span>XUẤT XỨ</span>'+esc(r[2])+' — nhập khẩu nguyên chai</div>'
+    + '<div><span>GIỐNG NHO</span>'+esc(r[3])+'</div>'
+    + '<div><span>NỒNG ĐỘ</span>'+esc(r[4])+'</div>'
+    + '<div><span>DUNG TÍCH</span>'+esc(r[5])+'</div>'
+    + '<div><span>QUY CÁCH</span>'+esc(pack)+'</div>'
+    + '</div>'
+    + '<p>Liên hệ hotline để được tư vấn thêm về chai vang này, tình trạng hàng và quà tặng kèm theo.</p>'
+    + '<div class="modal-price"><div class="price"><small>GIÁ NIÊM YẾT</small><b>'+fmt(r[7])+'</b></div>'
+    + '<a class="btn-call" href="tel:0983680389">☎ Hotline 0983.680.389</a>'
+    + '<a class="btn-detail" style="text-decoration:none;display:inline-flex;align-items:center" href="https://zalo.me/0983680389" target="_blank" rel="noopener">Chat Zalo</a>'
+    + '</div></div>';
+  document.getElementById("modal").classList.add("open");
+  document.body.style.overflow="hidden";
+  document.getElementById("modalClose").focus();
+}
+
 /* price table */
 function renderPrices(){
   var q=norm(document.getElementById("pq").value);
@@ -732,11 +777,19 @@ function renderPrices(){
   if(sort==="price-desc") list=list.slice().sort(function(a,b){return b[7]-a[7];});
   document.getElementById("priceBody").innerHTML=list.map(function(r){
     var pack = r[6]==="—" ? "" : " · "+r[6];
-    return '<tr><td class="code">'+r[0]+'</td>'
-      +'<td class="pname"><b>'+esc(r[1])+'</b><span>Giống nho: '+esc(r[3])+' · Nồng độ: '+r[4]+' · Dung tích: '+r[5]+pack+'</span></td>'
+    return '<tr data-code="'+r[0]+'" tabindex="0" role="button" aria-label="Xem chi tiết và hình ảnh '+esc(r[1])+'">'
+      +'<td class="code">'+r[0]+'</td>'
+      +'<td class="pname"><b>'+esc(r[1])+'</b><span>Giống nho: '+esc(r[3])+' · Nồng độ: '+r[4]+' · Dung tích: '+r[5]+pack+'</span>'
+      +'<span class="view-detail">Xem chi tiết &amp; hình ảnh</span></td>'
       +'<td>'+esc(r[2])+'</td>'
       +'<td class="pprice">'+fmt(r[7])+'</td></tr>';
   }).join("");
+  document.querySelectorAll("#priceBody tr[data-code]").forEach(function(row){
+    row.onclick=function(){ openPriceModal(row.dataset.code); };
+    row.onkeydown=function(e){
+      if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openPriceModal(row.dataset.code); }
+    };
+  });
   document.getElementById("priceEmpty").hidden=list.length>0;
   document.getElementById("priceCount").textContent="Hiển thị "+list.length+" / 50 sản phẩm"+(c?" · "+c:"");
 }
